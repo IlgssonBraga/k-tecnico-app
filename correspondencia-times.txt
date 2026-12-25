@@ -1,0 +1,36 @@
+LIGA 1 (14 times)
+bucheon.png = Bucheon FC 1995
+jeonju.png = Jeonbuk Hyundai Motors
+daegu.png = Daegu FC
+suwonfort.png = Suwon FC
+ulsan.png = Ulsan HD FC
+daejeon.png = Daejeon Hana Citizen
+pohang.png = Pohang Steelers
+gwangju.png = Gwangju FC
+seul.png = FC Seoul
+gangwon.png = Gangwon FC
+incheon.png = Incheon United
+jeju.png = Jeju SK FC
+anyang.png = FC Anyang
+suwonasas.png = Suwon Samsung Bluewings
+
+LIGA 2 (15 times)
+cheongju.png = Chungbuk Cheongju FC
+hwaseong.png = Hwaseong FC
+seulleste.png = Seoul E-Land FC
+gyeongnam.png = Gyeongnam FC
+sangmu.png = Gimcheon Sangmu FC
+ansan.png = Ansan Greeners FC
+busan.png = Busan IPark
+asan.png = Chungnam Asan FC
+yongin.png = Yongin FC
+seongnam.png = Seongnam FC
+gimhae.png = Gimhae FC 2008
+cheonan.png = Cheonan City FC
+gimpo.png = Gimpo FC
+jeonnam.png = Jeonnam Dragons
+paju.png = Paju Frontier FC
+
+LOGOS DAS LIGAS
+k1.png = K League 1
+k2.png = K League 2
