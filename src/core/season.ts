@@ -3,7 +3,7 @@ import { Rng, clamp } from './rng';
 import { CLUBES, K1, K2, K3 } from '../data/clubs';
 import { FASES_COPA, NOME_COPA, NOME_JOVEM, NOME_VERAO, REGRAS } from '../data/rules';
 import { evoluir, numerar, gerarElenco, novoJogador, novoTecnico, ovr, salarioDe, statsZero, valorDe } from './players';
-import { encaixarCopa, gerarJogos, gerarTurnos, marcarJovem, novoFix, somaDias, totalRodadas } from './calendar';
+import { climaDe, encaixarCopa, type Tempo, gerarJogos, gerarTurnos, marcarJovem, novoFix, somaDias, totalRodadas } from './calendar';
 import { forcaAlvo, montarMenor, naLiga, novoClube } from './clube';
 import { FOCOS, focoCopa, focosDe, situacaoFoco, textoFoco } from './foco';
 import { apoiador, garantirPatro, migrarPatro, preencherPatro, vencerPatro } from './patrocinio';
@@ -16,10 +16,13 @@ import { avancarObra, bonusPatro, financasTurno, folhas, lancar, OBRAS, premioPo
 import { encerrarEmprestimos, noticia, registrar, reporElenco } from './market';
 import { mercadoIA, renovaIA } from './transferencias';
 import { comissaoIA, efeitoBase, efeitoComissao, girarMercadoStaff, migrarStaff, nivelStaff, virarStaff } from './comissao';
+import { alvoTreino, CARGA, efeitoTime, treinar } from './treino';
+import { selecoes } from './selecoes';
+import { capitaoDe, freioCapitao, iniciarCasa, somarCasa, vestPosJogo, vestSemana, vestVazio } from './vestiario';
 import { definirTeto, definirTetos } from './finance';
 import { dataLonga, fezAnos, idade, idadeDe } from './idade';
 import { reverFormacao, taticaPrevista } from './plano';
-export { efeitoBase, efeitoComissao, taticaPrevista };
+export { efeitoBase, efeitoComissao, efeitoTime, taticaPrevista };
 export { forcaAlvo, novoClube };
 import { sortearNacao } from '../data/nations';
 import { curtoClube } from './names';
@@ -48,7 +51,7 @@ export function novoJogo(o: NovaCarreira): Game {
   for (let i = 0; i < 36; i++) { const p = novoJogador(g, r, { pos: r.pick(['GOL', 'ZAG', 'LD', 'LE', 'VOL', 'MC', 'MEI', 'PD', 'PE', 'ATA']), nat: r.chance(0.6) ? 'KOR' : sortearNacao(r), idade: r.int(20, 34), alvo: r.gauss(58, 6), clube: null, ano }); g.jogadores[p.id] = p; }
   if (o.sub18) for (const [id, l] of Object.entries(o.sub18)) if (g.clubes[id] && l.length) (g.sub18 ??= {})[id] = l.map((p) => ({ ...p, clube: id, base: true }));
   g.carreira.rep = Math.round(g.clubes[o.clube].rep * 0.8);
-  montarCalendario(g, r); girarMercadoStaff(g, r, 0); for (const id of [...g.ligas.k1, ...g.ligas.k2]) reverFormacao(g, id); definirTetos(g); assumir(g, r, o.clube); g.rng = r.s; return g;
+  montarCalendario(g, r); girarMercadoStaff(g, r, 0); for (const id of [...g.ligas.k1, ...g.ligas.k2]) reverFormacao(g, id); definirTetos(g); iniciarCasa(g); assumir(g, r, o.clube); g.rng = r.s; return g;
 }
 function montarCalendario(g: Game, r: Rng) {
   g.jogos = [...gerarJogos(r, 'k1', g.ligas.k1), ...gerarJogos(r, 'k2', g.ligas.k2)]; g.turnos = gerarTurnos(g.ano, totalRodadas('k1', g.ligas.k1.length), totalRodadas('k2', g.ligas.k2.length)); g.turno = 0; g.ties = []; g.fase = 'liga'; g.resumo = null;
@@ -69,7 +72,7 @@ export function textoMeta(lg: LeagueId, meta: number) { if (lg === 'k1') return 
 export function assumir(g: Game, r: Rng, id: string) {
   const c = g.clubes[id], k = g.carreira; k.clube = id; k.confianca = 62; k.jogosNoClube = 0; k.meta = metaDe(g, id); c.tecnico = null; g.convites = []; g.ofertas = []; g.negocios = {};
   c.tat = escalar(g, elenco(g, id), { ...taticaPadrao(c.tat.form) }); c.caixaAno = {}; g.patroNeg = {}; garantirPatro(g, c);
-  if (g.sub18?.[id]) { for (const p of g.sub18[id]) g.jogadores[p.id] = p; delete g.sub18[id]; } if (!garotos(g, id).length) captarBase(g, r, id); completarBase(g, r, id); definirTeto(g, id);
+  if (g.sub18?.[id]) { for (const p of g.sub18[id]) g.jogadores[p.id] = p; delete g.sub18[id]; } if (!garotos(g, id).length) captarBase(g, r, id); completarBase(g, r, id); definirTeto(g, id); g.vest = vestVazio(); c.cap = capitaoDe(g, id)?.id; delete c.treino;
   noticia(g, 'diretoria', `Bem-vindo ao ${curtoClube(id)}!`, `${CLUBES[id].perfil} Foco do ano: ${textoFoco(c.lg, c.foco)}. Meta na liga: ${textoMeta(c.lg, k.meta)}.`);
 }
 export function aceitarConvite(g: Game, id: string) {
@@ -93,12 +96,17 @@ export function contexto(g: Game, f: Fixture): { mata: { saldo: number } | null;
   if (t.tipo === 'k3') return { mata: { saldo: 0 }, tie: t }; if (f === t.legs[1]) return { mata: { saldo: t.legs[0].as - t.legs[0].hs }, tie: t }; return { mata: null, tie: t };
 }
 
+/** Jogos e chuva castigam o gramado; o descanso e a qualidade recuperam. */
+export const gramadoReal = (e: { gramado: number; uso?: number }) => clamp(e.gramado - (e.uso ?? 0) * 0.02, 1, 5);
+const DESGASTE: Record<Tempo, number> = { limpo: 8, nublado: 8, chuva: 14, temporal: 22, neve: 14 }, PUBLICO: Record<Tempo, number> = { limpo: 1, nublado: 0.99, chuva: 0.9, temporal: 0.78, neve: 0.84 };
 export function aplicar(g: Game, r: Rng, f: Fixture, res: MatchResult) {
   f.hs = res.hs; f.as = res.as; f.ok = true; f.gols = res.gols; f.pens = res.pens; if (res.est.length) f.est = res.est; const H = g.clubes[f.h], A = g.clubes[f.a];
-  const pub = publicoDe(r, H, A); f.pub = pub; rendaJogo(H, pub); H.publico.push(pub); if (H.publico.length > 25) H.publico.shift();
+  const ceu = climaDe(f, g.turnos[g.turno]?.data ?? `${g.ano}-06-01`).tempo; H.est.uso = clamp((H.est.uso ?? 0) + DESGASTE[ceu], 0, 100); if (res.ana && (f.h === g.carreira.clube || f.a === g.carreira.clube)) f.ana = res.ana;
+  const pub = Math.round(publicoDe(r, H, A) * PUBLICO[ceu]); f.pub = pub; rendaJogo(H, pub); H.publico.push(pub); if (H.publico.length > 25) H.publico.shift();
   for (const [c, x] of [[H, res.hs - res.as], [A, res.as - res.hs]] as const) { c.forma.push(x > 0 ? 'V' : x < 0 ? 'D' : 'E'); if (c.forma.length > 8) c.forma.shift(); if (c.id !== g.carreira.clube) c.pressaoTec = clamp(c.pressaoTec + (x > 0 ? -7 : x < 0 ? 5.5 : 0.5), 0, 100); }
   const J = g.jogadores; const S = (p: Player) => (f.lg === 'copa' || f.lg === 'po' ? (p.stc ??= statsZero()) : p.st);
-  for (const [id, m] of Object.entries(res.minutos)) { const p = J[id]; if (!p || m <= 0) continue; S(p).j++; S(p).nota += res.notas[id] ?? 6; p.cond = Math.round(res.energia[id] ?? p.cond); const dif = p.clube === f.h ? res.hs - res.as : res.as - res.hs; p.moral = clamp(p.moral + (dif > 0 ? 3 : dif < 0 ? -2.5 : 0.3) + ((res.notas[id] ?? 6) - 6.4) * 1.2, 5, 100); }
+  const freio = [f.h, f.a].map((id, i) => ((i ? res.hs - res.as : res.as - res.hs) > 0 ? freioCapitao(g, id, g.clubes[id].tat.xi) : 1));
+  for (const [id, m] of Object.entries(res.minutos)) { const p = J[id]; if (!p || m <= 0) continue; S(p).j++; S(p).nota += res.notas[id] ?? 6; somarCasa(p); p.cond = Math.round(res.energia[id] ?? p.cond); const dif = p.clube === f.h ? res.hs - res.as : res.as - res.hs; p.moral = clamp(p.moral + (dif > 0 ? 3 : dif < 0 ? -2.5 * freio[p.clube === f.h ? 0 : 1] : 0.3) + ((res.notas[id] ?? 6) - 6.4) * 1.2, 5, 100); }
   for (const x of res.gols) { if (!x.contra && J[x.pid]) S(J[x.pid]).g++; if (x.ast && J[x.ast]) S(J[x.ast]).a++; }
   const verm = new Set(res.cartoes.filter((c) => c.v).map((c) => c.pid)); const am = new Map<string, number>(); for (const c of res.cartoes) if (!c.v) am.set(c.pid, (am.get(c.pid) ?? 0) + 1);
   for (const [id, n] of am) { const p = J[id]; if (!p) continue; S(p).ca += n; if (!verm.has(id) && f.lg !== 'copa') { p.amarelos += n; if (p.amarelos >= REGRAS.amarelosSuspensao) { p.amarelos = 0; p.susp += 1; avisa(g, p, `Suspenso por acumular ${REGRAS.amarelosSuspensao} amarelos.`); } } }
@@ -121,14 +129,14 @@ export function concluirTurno(g: Game, meu?: MatchResult) {
   const cumpriram = Object.values(g.jogadores).filter((p) => p.susp > 0 && p.clube && !p.base && jogaram.has(p.clube)); const t0 = g.turnos[g.turno]; const els = agrupar(g);
   for (const f of jogos) {
     if (!g.clubes[f.h] || !g.clubes[f.a]) { jogoMenor(r, f); continue; }
-    let res: MatchResult; if (f === mj && meu) res = meu; else { prepararJogo(g, f, els); if (f === mj) { const c = g.clubes[g.carreira.clube!]; c.tat = escalar(g, elenco(g, c.id), c.tat); } res = quickSim(r, g.clubes[f.h].tat, g.clubes[f.a].tat, g.jogadores, { mata: contexto(g, f).mata, efeitos: [efeitoComissao(g.clubes[f.h]), efeitoComissao(g.clubes[f.a])] }); }
-    if (f === mj) f.esc = [ficha(g, f.h, res), ficha(g, f.a, res)]; aplicar(g, r, f, res);
+    let res: MatchResult; if (f === mj && meu) res = meu; else { prepararJogo(g, f, els); if (f === mj) { const c = g.clubes[g.carreira.clube!]; c.tat = escalar(g, elenco(g, c.id), c.tat); } res = quickSim(r, g.clubes[f.h].tat, g.clubes[f.a].tat, g.jogadores, { mata: contexto(g, f).mata, efeitos: [efeitoTime(g, f.h), efeitoTime(g, f.a)], tempo: climaDe(f, t0.data).tempo }); }
+    if (f === mj) f.esc = [ficha(g, f.h, res), ficha(g, f.a, res)]; aplicar(g, r, f, res); if (f === mj) vestPosJogo(g, r, g.carreira.clube!, res.minutos, g.clubes[g.carreira.clube!].tat.xi);
   }
   for (const p of cumpriram) p.susp = Math.max(0, p.susp - 1);
   if (t0.copa) { avancarCopa(g, r, t0.copa); fecharCopa(g, t0.copa, mj); }
   if (t0.jr) { rodadaJovem(g, r, t0.jr); fecharJovem(g, t0.jr); }
   if (mj) avaliar(g, r, mj);
-  semana(g, r); g.turno++;
+  semana(g, r); g.turno++; selecoes(g, r);
   const t = g.turnos[g.turno]; const ligaAcabou = t?.po === 1 && !g.ties.length; if (ligaAcabou) montarPlayoffs(g, r); else if (g.ties.length) avancarPlayoffs(g);
   if (t?.copa) { if (t.copa === 1) sortearCopa(g, r); prepararCopa(g, t.copa); }
   if (!g.turnos[g.turno]) encerrar(g, r);
@@ -155,17 +163,19 @@ function fecharJovem(g: Game, rod: number) {
 function semana(g: Game, r: Rng) {
   const a = g.turnos[g.turno], b = g.turnos[g.turno + 1]; const dias = b ? Math.max(3, (Date.parse(b.data) - Date.parse(a.data)) / 864e5) : 7; const eu = g.carreira.clube; const passo = 49 / g.turnos.length;
   const st = (id: string, k: 'prep' | 'gol' | 'base') => nivelStaff(g.clubes[id], k);
-  const prep: Record<string, number> = {}; for (const id of Object.keys(g.clubes)) prep[id] = st(id, 'prep');
+  const prep: Record<string, number> = {}; for (const id of Object.keys(g.clubes)) prep[id] = st(id, 'prep'); const els = agrupar(g); const T: Record<string, ReturnType<typeof treinar>> = {}; for (const id of [...g.ligas.k1, ...g.ligas.k2]) T[id] = treinar(g, r, id, els[id] ?? []);
   for (const p of Object.values(g.jogadores)) {
     if (p.lesao > 0) { p.lesao--; if (p.lesao === 0) { p.cond = Math.max(p.cond, 78); if (p.clube === eu && eu) noticia(g, 'medico', `${p.nome} liberado`, 'Recuperado da lesão e pronto para treinar.'); } }
-    p.cond = clamp(p.cond + dias * (3.6 + (p.clube ? prep[p.clube] ?? 30 : 30) * 0.03 + p.at.res * 0.012), 0, 100);
+    const tr = p.clube && !p.base && !p.sel ? T[p.clube] : undefined, cg = CARGA[tr?.carga ?? 'normal'];
+    p.cond = clamp(p.cond + dias * cg.rec * (3.6 + (p.clube ? prep[p.clube] ?? 30 : 30) * 0.03 + p.at.res * 0.012), 0, Math.max(p.cond, cg.teto));
     p.moral += (65 - p.moral) * 0.03; const c = p.clube ? g.clubes[p.clube] : null;
-    evoluir(r, p, idade(p, a.data), p.pos === 'GOL' && c ? 0.75 + st(c.id, 'gol') * 0.007 : p.base && c ? 0.66 + c.academia * 0.12 + st(c.id, 'base') * 0.003 : 1, p.base && c ? c.focoBase : undefined, passo);
+    evoluir(r, p, idade(p, a.data), (p.pos === 'GOL' && c ? 0.75 + st(c.id, 'gol') * 0.007 : p.base && c ? 0.66 + c.academia * 0.12 + st(c.id, 'base') * 0.003 : 1) * cg.evo, p.base && c ? c.focoBase : tr ? alvoTreino(r, tr, p) : undefined, passo);
   }
+  for (const c of Object.values(g.clubes)) if (c.est.uso) c.est.uso = Math.max(0, Math.round((c.est.uso - dias * (0.35 + c.est.gramado * 0.17)) * 10) / 10);
   if (g.turno % 6 === 0) for (const p of Object.values(g.jogadores)) p.valor = valorDe(p, a.data);
   const fl = folhas(g); for (const id of [...g.ligas.k1, ...g.ligas.k2]) financasTurno(g, id, fl[id] ?? 0);
   mercadoIA(g, r); tecnicosIA(g, r); comissaoIA(g, r); if (g.turno % 12 === 11) girarMercadoStaff(g, r); { const l = [...g.ligas.k1, ...g.ligas.k2]; l.forEach((id, i) => { if (id !== eu && (g.turno + i) % 12 === 0) reverFormacao(g, id); }); }
-  if (eu) aniversarios(g, eu, a.data, b?.data ?? somaDias(a.data, 7));
+  if (eu) vestSemana(g, r, eu); if (eu) aniversarios(g, eu, a.data, b?.data ?? somaDias(a.data, 7));
   if (!eu) return; const c = g.clubes[eu]; const ob = avancarObra(c); if (ob) noticia(g, 'diretoria', 'Obra concluída', `${OBRAS[ob].nome}: ${OBRAS[ob].desc}.`);
   if (c.caixa < 0 && g.turno % 4 === 0) { g.carreira.confianca -= 5; noticia(g, 'diretoria', 'Caixa no vermelho', `O clube deve ${won(-c.caixa)}. A diretoria está preocupada.`); }
   if (g.turno === 30) { const l = elenco(g, eu).filter((p) => p.contrato <= g.ano); if (l.length) noticia(g, 'diretoria', 'Contratos no fim', `${l.length} jogador(es) ficam livres em dezembro: ${l.slice(0, 5).map((p) => p.nome).join(', ')}.`); }
@@ -260,7 +270,7 @@ export function virarTemporada(g: Game) {
   g.ano++; const dono = k.clube; virarStaff(g, r); crescerSub18(g, r);
   const saiu: string[] = [];
   for (const p of Object.values(g.jogadores)) {
-    { const x = p.stc, j = p.st.j + (x?.j ?? 0); if (j) p.hist.unshift({ ano: g.ano - 1, clube: p.clube ?? '', j, g: p.st.g + (x?.g ?? 0), a: p.st.a + (x?.a ?? 0), ...(p.base ? { jr: true } : {}) }); if (p.hist.length > 14) p.hist.length = 14; } p.st = statsZero(); delete p.stc; p.paraEmp = false; p.amarelos = 0; p.susp = 0; p.cond = 100; p.lesao = Math.max(0, p.lesao - 9); p.moral = clamp(p.moral, 45, 85); const id = g.ano - p.ano;
+    { const x = p.stc, j = p.st.j + (x?.j ?? 0); if (j) p.hist.unshift({ ano: g.ano - 1, clube: p.clube ?? '', j, g: p.st.g + (x?.g ?? 0), a: p.st.a + (x?.a ?? 0), ...(p.base ? { jr: true } : {}) }); if (p.hist.length > 14) p.hist.length = 14; } p.st = statsZero(); delete p.stc; p.paraEmp = false; p.amarelos = 0; p.susp = 0; p.cond = 100; p.lesao = Math.max(0, p.lesao - 9); delete p.sel; p.moral = clamp(p.moral, 45, 85); const id = g.ano - p.ano;
     if (id >= 35 && r.chance(0.25 + (id - 35) * 0.2 - (p.pos === 'GOL' ? 0.2 : 0))) { if (p.clube === dono && dono) noticia(g, 'geral', `${p.nome} se aposenta`, `Encerra a carreira aos ${idade(p, `${g.ano}-01-01`)} anos.`); delete g.jogadores[p.id]; continue; }
     if (p.clube === REGRAS.militar) { delete g.jogadores[p.id]; continue; }
     if (p.clube && !naLiga(g, p.clube)) { p.contrato = g.ano; continue; }
@@ -270,7 +280,7 @@ export function virarTemporada(g: Game) {
   }
   if (saiu.length) noticia(g, 'base', 'Garotos liberados', `Passaram da idade da base: ${saiu.join(', ')}.`);
   for (const p of gerarElenco(g, r, REGRAS.militar, 64, g.ano, true)) g.jogadores[p.id] = p;
-  montarCalendario(g, r);
+  montarCalendario(g, r); for (const f of g.copa?.jogos ?? []) delete f.ana; for (const c of Object.values(g.clubes)) delete c.est.uso;
   for (const id of [...g.ligas.k1, ...g.ligas.k2]) {
     const c = g.clubes[id]; c.caixaAno = {}; c.forma = []; c.publico = []; const saiu = vencerPatro(g, c); if (id === dono) { if (saiu.queda.length) noticia(g, 'diretoria', 'Marcas rompem com o clube', `Não patrocinam a Liga 2: ${saiu.queda.join(', ')}.`); if (saiu.fim.length) noticia(g, 'diretoria', 'Patrocínios vencidos', `${saiu.fim.join(', ')}. Negocie novos contratos em Clube → Patrocínios.`); garantirPatro(g, c); } c.tat.xi = c.tat.xi.map((x) => (g.jogadores[x]?.clube === id ? x : '')); c.tat.banco = c.tat.banco.filter((x) => g.jogadores[x]?.clube === id);
     if (id === dono) continue; const v = novoClube({ ...g, prox: 0 } as Game, new Rng(1), id, c.lg).caixa; c.caixa = Math.round(c.caixa * 0.3 + v * 0.7); c.pressaoTec = Math.min(c.pressaoTec, 45);
@@ -284,11 +294,11 @@ export function virarTemporada(g: Game) {
     while (elenco(g, dono).length < REGRAS.elenco.min || elenco(g, dono).filter((p) => p.pos === 'GOL').length < 2) { const gol = elenco(g, dono).filter((p) => p.pos === 'GOL').length < 2; const p = novoJogador(g, r, { pos: gol ? 'GOL' : r.pick(['ZAG', 'LD', 'LE', 'VOL', 'MC', 'PD', 'PE', 'ATA']), nat: 'KOR', idade: r.int(20, 26), alvo: forcaAlvo(c) - 6, clube: dono, ano: g.ano }); p.contrato = g.ano; g.jogadores[p.id] = p; }
     c.tat = escalar(g, elenco(g, dono), c.tat);
   } else convidar(g, r, 3);
-  definirTetos(g);
+  definirTetos(g); selecoes(g, r);
   g.rng = r.s;
 }
 /** Completa saves criados antes da Copa, do Sub-18 e dos focos. Só acrescenta; nada do que já foi jogado muda. */
-export function migrar(g: Game): Game { migrarBase(g); migrarPatro(g); migrarStaff(g); g.feitos ??= []; if ([...g.ligas.k1, ...g.ligas.k2].some((id) => g.clubes[id].teto === undefined)) definirTetos(g); return g; }
+export function migrar(g: Game): Game { migrarBase(g); migrarPatro(g); migrarStaff(g); g.feitos ??= []; if (!g.vest) { g.vest = vestVazio(); iniciarCasa(g); } if ([...g.ligas.k1, ...g.ligas.k2].some((id) => g.clubes[id].teto === undefined)) definirTetos(g); return g; }
 function migrarBase(g: Game): Game {
   if (g.jovem !== undefined) return g; const r = new Rng(g.rng); const hoje = g.turnos[g.turno]?.data ?? `${g.ano}-12-31`; g.copaHist ??= []; g.copa = null; g.jovem = null; definirFocos(g); const eu = g.carreira.clube;
   if (g.fase !== 'liga') { g.rng = r.s; return g; }

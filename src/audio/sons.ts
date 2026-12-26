@@ -75,15 +75,16 @@ export function tocar(s: Som, atraso = 0) {
 
 /** Torcida de fundo: murmúrio contínuo que cresce com a tensão e puxa palmas nos momentos críticos. */
 export class Torcida {
-  private g: GainNode | null = null; private f: BiquadFilterNode | null = null; private s: AudioBufferSourceNode | null = null; private prox = 0; private nivel = -1;
-  private ligar(m: Mesa) { this.s = m.c.createBufferSource(); this.s.buffer = ruido(m.c); this.s.loop = true; this.f = m.c.createBiquadFilter(); this.f.type = 'bandpass'; this.f.Q.value = 0.6; this.f.frequency.value = 480; this.g = m.c.createGain(); this.g.gain.value = 0; this.s.connect(this.f); this.f.connect(this.g); this.g.connect(m.torcida); this.s.start(0, Math.random() * 2); }
+  private g: GainNode | null = null; private f: BiquadFilterNode | null = null; private s: AudioBufferSourceNode | null = null; private prox = 0; private nivel = -1; private agua: { s: AudioBufferSourceNode; g: GainNode } | null = null;
+  /** `chuva`: 0 a 1, volume do som de chuva por baixo da torcida. */ constructor(private chuva = 0) {}
+  private ligar(m: Mesa) { this.s = m.c.createBufferSource(); this.s.buffer = ruido(m.c); this.s.loop = true; this.f = m.c.createBiquadFilter(); this.f.type = 'bandpass'; this.f.Q.value = 0.6; this.f.frequency.value = 480; this.g = m.c.createGain(); this.g.gain.value = 0; this.s.connect(this.f); this.f.connect(this.g); this.g.connect(m.torcida); this.s.start(0, Math.random() * 2); if (this.chuva) { const s = m.c.createBufferSource(); s.buffer = ruido(m.c); s.loop = true; const h = m.c.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 1900; const g = m.c.createGain(); g.gain.value = 0; s.connect(h); h.connect(g); g.connect(m.torcida); s.start(); this.agua = { s, g }; } }
   /** `tensao` de 0 a 1; `ativa` = jogo rolando na tela. */
   atualizar(tensao: number, ativa: boolean) {
-    const m = mesa; if (!m || m.c.state !== 'running') return; if (!this.g) this.ligar(m); const alvo = ativa && vol.torcida ? 0.1 + tensao * 0.42 : 0; const t = m.c.currentTime;
+    const m = mesa; if (!m || m.c.state !== 'running') return; if (!this.g) this.ligar(m); if (this.agua) this.agua.g.gain.setTargetAtTime(ativa ? this.chuva * 0.5 : this.chuva * 0.22, m.c.currentTime, 0.6); const alvo = ativa && vol.torcida ? 0.1 + tensao * 0.42 : 0; const t = m.c.currentTime;
     if (Math.abs(alvo - this.nivel) > 0.015) { this.nivel = alvo; this.g!.gain.setTargetAtTime(alvo, t, alvo > 0.3 ? 0.35 : 0.7); this.f!.frequency.setTargetAtTime(430 + tensao * 480, t, 0.5); }
     if (ativa && tensao > 0.62 && t > this.prox && vol.torcida) { this.prox = t + 5.5 + Math.random() * 3; palmasTorcida(m.c, m.torcida, t + 0.05, 0.22 + tensao * 0.2); }
   }
-  parar() { const t = mesa?.c.currentTime ?? 0; try { this.g?.gain.setTargetAtTime(0, t, 0.12); this.s?.stop(t + 0.7); } catch { /* já parou */ } this.g = this.s = this.f = null; this.nivel = -1; }
+  parar() { const t = mesa?.c.currentTime ?? 0; try { this.g?.gain.setTargetAtTime(0, t, 0.12); this.s?.stop(t + 0.7); this.agua?.g.gain.setTargetAtTime(0, t, 0.12); this.agua?.s.stop(t + 0.7); } catch { /* já parou */ } this.g = this.s = this.f = this.agua = null; this.nivel = -1; }
 }
 
 /** Liga os sons de menu a todos os botões e destrava o áudio no primeiro toque. */

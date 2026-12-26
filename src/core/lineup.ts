@@ -8,7 +8,7 @@ export function elenco(g: Game, id: string) { const l: Player[] = []; for (const
 export function agrupar(g: Game): Record<string, Player[]> { const o: Record<string, Player[]> = {}; for (const p of Object.values(g.jogadores)) if (p.clube && !p.base) (o[p.clube] ??= []).push(p); return o; }
 export const emprestados = (g: Game, dono: string) => Object.values(g.jogadores).filter((p) => p.emp?.dono === dono);
 export const garotos = (g: Game, id: string) => Object.values(g.jogadores).filter((p) => p.clube === id && p.base);
-export const disponivel = (p: Player) => p.lesao <= 0 && p.susp <= 0;
+export const disponivel = (p: Player) => p.lesao <= 0 && p.susp <= 0 && !p.sel;
 export const estrangeiro = (p: Player) => p.nat !== 'KOR';
 export const sub22 = (p: Player, ano: number) => ano - p.ano <= REGRAS.idadeSub22;
 const nota = (p: Player, s: Parameters<typeof ovrEm>[1]) => ovrEm(p, s) * (0.72 + (0.28 * p.cond) / 100) + (p.moral - 60) * 0.02;
@@ -62,7 +62,7 @@ export function validarEscala(g: Game, clube: string, t: Tactics, jovem = false)
   const e: string[] = []; const P = (id: string) => g.jogadores[id]; const vale = (p?: Player) => !!p && p.clube === clube && !!p.base === jovem; const xi = t.xi.filter(Boolean).map(P).filter(vale); const bn = t.banco.map(P).filter(vale);
   if (xi.length < 11) e.push(`Faltam ${11 - xi.length} titular(es).`);
   if (new Set([...t.xi, ...t.banco].filter(Boolean)).size < t.xi.filter(Boolean).length + t.banco.length) e.push('Há jogador repetido na lista.');
-  for (const p of [...xi, ...bn]) if (!disponivel(p)) e.push(`${p.nome} está ${p.lesao > 0 ? 'lesionado' : 'suspenso'}.`);
+  for (const p of [...xi, ...bn]) if (!disponivel(p)) e.push(`${p.nome} está ${p.lesao > 0 ? 'lesionado' : p.sel ? 'com a seleção' : 'suspenso'}.`);
   if (jovem) { for (const p of [...xi, ...bn]) if (g.ano - p.ano > REGRAS.jovem.idadeMax) e.push(`${p.nome} passou da idade do Sub-18.`); return e; }
   const est = [...xi, ...bn].filter(estrangeiro).length, lim = limiteEst(g, clube); if (est > lim) e.push(`${est} estrangeiros relacionados: o limite é ${lim}.`);
   const j = [...xi, ...bn].filter((p) => sub22(p, g.ano)).length; const mx = maxRelacionados(j);

@@ -32,6 +32,20 @@ export const REGRAS = {
   jovem: { idadeMax: 18, idadeSaida: 20, elenco: 20 },
 } as const;
 
+/** Período em que as seleções ficam com os jogadores. `asia` = só seleções asiáticas. */
+export interface JanelaFifa { nome: string; ini: string; fim: string; asia?: boolean }
+const segunda = (ano: number, mes: number, ate: number) => { const d = new Date(Date.UTC(ano, mes - 1, ate)); while (d.getUTCDay() !== 1) d.setUTCDate(d.getUTCDate() - 1); return d; };
+const mais = (d: Date, n: number) => new Date(d.getTime() + n * 864e5).toISOString().slice(0, 10);
+/**
+ * Datas FIFA por ano: março, junho, a janela dupla de setembro e outubro e novembro.
+ * Março e junho de 2027 são confirmadas. As demais seguem o mesmo padrão de semanas = SUPOSIÇÃO: confira no calendário oficial.
+ */
+export const janelasFifa = (ano: number): JanelaFifa[] => ([['Data FIFA de março', 3, 24, 8], ['Data FIFA de junho', 6, 7, 8], ['Data FIFA de setembro e outubro', 9, 26, 15], ['Data FIFA de novembro', 11, 14, 8]] as const).map(([nome, m, ate, n]) => { const d = segunda(ano, m, ate); return { nome, ini: mais(d, 0), fim: mais(d, n) }; });
+/** Copa da Ásia adiada para a virada de 2027 para 2028. */
+export const COPA_ASIA: JanelaFifa[] = [{ nome: 'Copa da Ásia', ini: '2027-12-23', fim: '2028-01-21', asia: true }];
+/** Força mínima para um jogador da liga ser chamado pela seleção principal do país. SUPOSIÇÃO. */
+export const CORTE_SELECAO: Record<string, number> = { KOR: 72, BRA: 92, ARG: 92, FRA: 92, POR: 90, CRO: 84, SRB: 80, COL: 83, NGA: 80, SWE: 80, GHA: 77, JPN: 82, AUS: 74, BIH: 75, ALB: 74, MNE: 71, UZB: 71, JOR: 67 };
+
 /** Tamanho máximo da lista de relacionados conforme o número de sub-22 (0 → 18, 1 → 19, 2+ → 20). */
 export const maxRelacionados = (sub22: number) => REGRAS.relacionados - Math.max(0, REGRAS.minSub22 - sub22);
 export const FASES_COPA = ['', 'Preliminar', '1ª fase', '2ª fase', '3ª fase', 'Oitavas de final', 'Quartas de final', 'Semifinal', 'Final'];

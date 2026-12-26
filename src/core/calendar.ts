@@ -1,6 +1,6 @@
 import type { Competicao, Fixture, LeagueId, Turno } from './types';
 import { Rng, hash } from './rng';
-import { REGRAS } from '../data/rules';
+import { janelasFifa, REGRAS } from '../data/rules';
 
 /**
  * Um turno todos-contra-todos pelo método do círculo. O mando alterna a cada rodada.
@@ -54,8 +54,9 @@ export function gerarTurnos(ano: number, rk1: number, rk2: number): Turno[] {
   const quartas = sabs.slice(4, -4).map((d) => somaDias(d, 4)).filter((d) => !daCopa.has(d)); const datas = sabs.slice(0, total); const falta = total - datas.length;
   for (let i = 0; i < falta; i++) datas.push(quartas[Math.floor(((i + 0.5) * quartas.length) / falta)]);
   datas.sort();
-  // a liga mais curta folga em turnos espalhados
-  const mapa = (n: number) => { const l: (number | null)[] = Array(total).fill(null); const livres = total - n; const f = new Set<number>(); for (let i = 0; i < livres; i++) f.add(Math.floor(((i + 1) * total) / (livres + 1))); let k = 1; for (let i = 0; i < total; i++) if (!f.has(i) && k <= n) l[i] = k++; return l; };
+  // a liga mais curta folga nas datas FIFA e, se sobrar, em turnos espalhados
+  const fifa = janelasFifa(ano), naFifa = datas.flatMap((d, i) => (fifa.some((j) => d >= j.ini && d <= j.fim) ? [i] : []));
+  const mapa = (n: number) => { const l: (number | null)[] = Array(total).fill(null); const livres = total - n; const f = new Set<number>(naFifa.slice(0, livres)); for (let i = 0; i < livres && f.size < livres; i++) f.add(Math.floor(((i + 1) * total) / (livres + 1))); let k = 1; for (let i = 0; i < total; i++) if (!f.has(i) && k <= n) l[i] = k++; return l; };
   const m1 = mapa(rk1), m2 = mapa(rk2);
   let out: Turno[] = datas.map((d, i) => ({ data: d, k1: m1[i], k2: m2[i] }));
   let pre = enesimo(ano, 1, 6, 1); for (let i = 0; i < 4; i++) { out.push({ data: pre, k1: null, k2: null, pre: true }); pre = somaDias(pre, 14); }
@@ -85,7 +86,14 @@ export function dataBr(iso: string) { const d = new Date(iso + 'T00:00:00Z'); re
 export type Estacao = 'primavera' | 'verao' | 'outono' | 'inverno';
 export const ESTACAO_NOMES: Record<Estacao, string> = { primavera: 'Primavera', verao: 'Verão', outono: 'Outono', inverno: 'Inverno' };
 export const estacaoDe = (data: string): Estacao => { const m = +data.slice(5, 7); return m <= 2 || m === 12 ? 'inverno' : m <= 5 ? 'primavera' : m <= 8 ? 'verao' : 'outono'; };
-export interface Clima { data: string; hora: string; estacao: Estacao; temp: number; noite: boolean }
+/** Tempo na hora do jogo. */
+export type Tempo = 'limpo' | 'nublado' | 'chuva' | 'temporal' | 'neve';
+export const TEMPO_NOMES: Record<Tempo, string> = { limpo: 'Tempo aberto', nublado: 'Nublado', chuva: 'Chuva', temporal: 'Temporal', neve: 'Neve' };
+export const TEMPO_AVISO: Partial<Record<Tempo, string>> = { chuva: 'Campo molhado: a bola corre mais e os passes erram mais.', temporal: 'Campo pesado: domínio difícil, goleiro solta mais bola e o time cansa mais.', neve: 'Gramado com neve: a bola prende, os jogadores escorregam e cansam mais.' };
+export const molhado = (t: Tempo) => t === 'chuva' || t === 'temporal' || t === 'neve';
+/** Chance de chuva e de neve em %, mês a mês. Julho e agosto são a época das monções (aproximado pelo clima de Seul). */
+const CHUVA = [4, 6, 12, 15, 15, 20, 38, 32, 16, 9, 10, 6], NEVE = [22, 18, 8, 0, 0, 0, 0, 0, 0, 0, 0, 18];
+export interface Clima { tempo: Tempo; data: string; hora: string; estacao: Estacao; temp: number; noite: boolean }
 /** Média de temperatura à tarde em Seul, mês a mês (aproximada). */
 const TEMP = [2, 5, 11, 18, 23, 27, 29, 30, 26, 20, 12, 4];
 /**
@@ -97,5 +105,6 @@ export function climaDe(f: Pick<Fixture, 'id' | 'lg'>, data: string): Clima {
   const s = hash(`${f.id}-${data}`), fds = diaSem(data) === 6; const dia = fds && f.lg !== 'jr' && f.lg !== 'po' && f.lg !== 'copa' && (s >>> 5) % 5 < 2 ? somaDias(data, 1) : data; const estacao = estacaoDe(dia);
   const hora = f.lg === 'jr' ? (estacao === 'verao' ? ['18:00', '19:00'] : ['10:00', '13:00', '15:00'])[s % (estacao === 'verao' ? 2 : 3)] : fds ? HORAS[estacao][s % 4] : estacao === 'inverno' ? '19:00' : '19:30';
   const h = +hora.slice(0, 2); const temp = Math.round(TEMP[+dia.slice(5, 7) - 1] - (h >= 18 ? 5 : h < 12 ? 4 : 0) + (((s >>> 9) % 9) - 4));
-  return { data: dia, hora, estacao, temp, noite: h >= 19 || (h >= 17 && estacao === 'inverno') };
+  const mes = +dia.slice(5, 7) - 1, q = (s >>> 13) % 100, tempo: Tempo = q < NEVE[mes] && temp <= 4 ? 'neve' : q >= NEVE[mes] && q < NEVE[mes] + CHUVA[mes] ? (mes >= 5 && mes <= 8 && (s >>> 21) % 4 === 0 ? 'temporal' : 'chuva') : (s >>> 23) % 3 === 0 ? 'nublado' : 'limpo';
+  return { tempo, data: dia, hora, estacao, temp: tempo === 'neve' ? Math.min(temp, 1) : molhado(tempo) ? temp - 3 : temp, noite: h >= 19 || (h >= 17 && estacao === 'inverno') };
 }

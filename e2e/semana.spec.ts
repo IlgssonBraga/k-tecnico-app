@@ -1,0 +1,13 @@
+import { expect, test } from '@playwright/test';
+test('treino, vestiário, seleções, ajuste do replay e análise do jogo', async ({ page: p }) => {
+  const erros: string[] = []; p.on('console', (m) => { if (m.type() === 'error') erros.push(m.text()); }); p.on('pageerror', (e) => erros.push(String(e)));
+  const cabe = async () => expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  const nav = (n: string) => p.locator('.nav button', { hasText: n }).tap();
+  await p.goto('/'); await p.getByRole('button', { name: 'Nova carreira' }).tap(); await p.getByLabel('Nome').fill('Rafa'); await p.getByRole('button', { name: /Assumir o/ }).tap(); await p.getByRole('button', { name: 'Ir direto para a estreia' }).tap({ timeout: 30000 }); await expect(p.getByRole('button', { name: 'Jogar partida' })).toBeVisible({ timeout: 30000 });
+  await nav('Elenco'); await p.getByRole('button', { name: 'Treino', exact: true }).tap(); await expect(p.getByRole('heading', { name: 'Treino da semana' })).toBeVisible(); await p.getByRole('button', { name: 'Forte' }).tap(); await expect(p.getByRole('button', { name: 'Forte' })).toHaveAttribute('aria-pressed', 'true'); await expect(p.getByRole('checkbox')).not.toBeChecked();
+  await p.getByRole('button', { name: 'Escolher jogador' }).tap(); await p.locator('.folha .banco button').first().tap(); await p.locator('.folha .escolha').first().tap(); await expect(p.getByText('1 de 3')).toBeVisible(); await cabe();
+  await nav('Elenco'); await p.getByRole('button', { name: 'Vestiário', exact: true }).tap(); await p.getByRole('tab', { name: 'Papéis' }).tap(); await p.locator('.corpo .toca').nth(2).tap(); await p.getByRole('button', { name: 'Conversar em particular' }).tap(); await p.getByRole('button', { name: /Prometer/ }).tap(); await expect(p.getByText(/titular em 0 de 4/)).toBeVisible(); await expect(p.getByRole('button', { name: 'Conversa da semana já feita' })).toBeDisabled(); await cabe();
+  await nav('Início'); await p.getByRole('button', { name: 'Jogar partida' }).tap(); await p.getByRole('button', { name: 'Ir ao resultado' }).tap(); await p.getByRole('button', { name: 'Ver resultado' }).tap(); await p.getByRole('tab', { name: 'Análise' }).tap({ timeout: 20000 });
+  await expect(p.getByRole('heading', { name: 'O que decidiu' })).toBeVisible(); await expect(p.getByRole('img', { name: /Mapa de chutes/ })).toBeVisible(); await cabe(); await p.screenshot({ path: `e2e/shots/${test.info().project.name}-analise.png` });
+  await p.getByRole('button', { name: 'Fechar a rodada' }).tap(); expect(erros).toEqual([]);
+});

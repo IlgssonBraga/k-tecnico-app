@@ -28,7 +28,7 @@ const CURVA: [number, number][] = [[16, 1.5], [21, 1.5], [24.5, 1.35], [28, 1.1]
 export function valorDe(p: Player, data: string): number {
   const id = idadeExata(p, data), o = ovr(p); const k = CURVA.findIndex(([a]) => a >= id);
   const idade = k < 0 ? 0.18 : k === 0 ? 1.5 : CURVA[k - 1][1] + ((CURVA[k][1] - CURVA[k - 1][1]) * (id - CURVA[k - 1][0])) / (CURVA[k][0] - CURVA[k - 1][0]);
-  const v = salarioDe(o) * 2.6 * idade * (1 + Math.max(0, p.pot - o) * 0.05);
+  const v = salarioDe(o) * 2.6 * idade * (1 + Math.max(0, p.pot - o) * 0.05) * (1 + Math.min(20, p.jsel ?? 0) * 0.008);
   return Math.max(10e6, Math.round(v / 1e7) * 1e7);
 }
 

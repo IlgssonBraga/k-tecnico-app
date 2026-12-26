@@ -49,9 +49,18 @@ Desempate: gols marcados, saldo, vitórias e confronto direto.
 - **Orçamento de salários:** jogadores, base e comissão dividem um teto anual, definido pela diretoria no começo do ano. O dinheiro em caixa aumenta esse teto
 - Níveis, salários e multas são **invenção do jogo**
 
+## Entre os jogos
+
+- **Treino da semana:** carga, foco e até 3 treinos individuais. Carga forte evolui mais, mas cansa e pode machucar. O foco melhora em 2% os atributos ligados a ele, só no próximo jogo. O auxiliar decide se você deixar, e é assim nos outros clubes (`treino.ts`)
+- **Vestiário:** papel de cada um no elenco, uma conversa por semana, promessas com prazo, capitão e entrosamento, que vale de −2% a +2% em campo (`vestiario.ts`)
+- **Seleções:** Coreia, Coreia Sub-23 e estrangeiros convocados nas datas FIFA e na Copa da Ásia (`selecoes.ts`). A Liga 1 folga em quase todas essas datas; a Liga 2 joga desfalcada
+- **Datas:** março e junho de 2027 e a Copa da Ásia (23/12/2027 a 21/01/2028) são reais. As outras janelas são **suposições** em `rules.ts`
+- **Chuva e neve:** neve só de dezembro a março, mais chuva em julho. Mudam a bola, os passes, o goleiro, o cansaço e o desgaste do gramado (`PISO` em `tuning.ts`). É sorteio por estação, não previsão real
+
 ## Simulação e mercado
 
 - **Partidas:** o motor 2D (`engine.ts`) e o simulador das outras partidas (`quickSim.ts`) usam os mesmos efeitos e foram calibrados para dar médias parecidas de gols, chutes, escanteios e cartões
+- **Análise:** depois do jogo há mapa de chutes, mapa de calor, gols esperados e o que decidiu. Só os jogos do técnico guardam mapa, até a virada do ano (`analise.ts`)
 - **Adversário:** a escalação provável é a mesma conta que o clube usa para jogar (`plano.ts`). Ela muda se houver lesão, suspensão ou cansaço até o dia
 - **Transferências:** cada clube procura o que falta no elenco, dentro do caixa e do teto. O jogador pesa minutos, tamanho do clube, moral e rivalidade (`transferencias.ts`)
 - **Idade:** muda no dia do aniversário. Sub-22 e Sub-18 seguem o ano de nascimento, como na regra real
@@ -61,6 +70,7 @@ Desempate: gols marcados, saldo, vitórias e confronto direto.
 O botão **3D/2D** na partida troca a visão a qualquer momento, sem mudar o jogo. A escolha fica guardada no aparelho e também está em Clube → Som, save e ajustes. No 3D há três câmeras: Alta, TV e Perto.
 
 - **Leveza:** o three.js só é aberto por quem usa o 3D. Cerca de 40 chamadas de desenho e 29 mil triângulos por quadro; a resolução cai sozinha se o aparelho não acompanhar. Se o 3D falhar, a partida volta ao 2D
+- **Replay do gol:** câmera lenta depois da comemoração, com botão de pular. Não aparece em 4x. Escolha todos, só os seus ou nunca. Os gols vistos em 3D podem ser revistos na aba Análise
 - **Animações:** calculadas em `src/match/pose.ts` a partir do que o motor decide (corrida, chute, cabeceio, bote, carrinho, queda, mergulho, lateral, cartão, comemoração). A cena está em `src/match/cena3d.ts`
 - **Uniformes:** casa e fora em `src/data/kits.ts`, inspirados nos clubes reais, sem marcas nem escudos. A K League pede visitante quase branco. As cores do Paju não foram confirmadas; as de outros clubes podem ser de temporadas anteriores. Cores trocadas por `times.csv` valem também no 3D
 

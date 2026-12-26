@@ -1,3 +1,4 @@
+import type { Analise } from './analise';
 export type Pos = 'GOL' | 'ZAG' | 'LD' | 'LE' | 'VOL' | 'MC' | 'MEI' | 'PD' | 'PE' | 'ATA';
 export type LeagueId = 'k1' | 'k2';
 
@@ -20,7 +21,18 @@ export interface Player {
   emp?: Emprestimo;
   /** Copa e playoffs, separados da liga. */
   stc?: SeasonStats;
+  /** Clube e jogos feitos por ele, para o entrosamento. */ casa?: [string, number];
+  /** Convocado até a data. */ sel?: { ate: string; jovem?: boolean }; /** Jogos pela seleção principal. */ jsel?: number;
 }
+export type Papel = 'titular' | 'rodizio' | 'reserva' | 'promessa';
+/** Promessa de minutos: vezes como titular e jogos já passados. */
+export interface Promessa { pid: string; tit: number; jogos: number }
+/** Estado do vestiário do clube do usuário. As semanas são contadas por ano × 100 + turno. */
+export interface Vestiario { falou: number; papel: Record<string, [Papel, number]>; /** Média recente de minutos, 0 a 100. */ uso: Record<string, number>; prom: Promessa[]; calma: Record<string, number>; queixa: Record<string, number> }
+export type Carga = 'leve' | 'normal' | 'forte';
+export type FocoTreino = 'geral' | 'fisico' | 'ataque' | 'defesa' | 'passe' | 'parada' | 'entrosa';
+/** `pronto` é o foco treinado na última semana, que vale no próximo jogo. */
+export interface Treino { carga: Carga; foco: FocoTreino; indiv: [string, AttrKey][]; auto: boolean; pronto?: FocoTreino }
 export interface Emprestimo { dono: string; ate: number; opcao: number | null; pct: number }
 
 export type StaffRole = 'aux' | 'prep' | 'gol' | 'med' | 'olh' | 'base';
@@ -39,7 +51,7 @@ export type SponsorSlot = 'master' | 'manga' | 'material' | 'placas';
 export interface Sponsor { marca?: string; padrao?: boolean; nome: string; cor: string; slot: SponsorSlot; anual: number; ate: number; meta: number; bonus: number }
 
 export type WorkKind = 'cap' | 'gramado' | 'conforto' | 'loja' | 'luz' | 'base';
-export interface Stadium { cap: number; gramado: number; conforto: number; loja: number; luz: number; preco: number; obra: { tipo: WorkKind; resta: number; total: number } | null }
+export interface Stadium { cap: number; gramado: number; /** Desgaste do gramado, 0 a 100. */ uso?: number; conforto: number; loja: number; luz: number; preco: number; obra: { tipo: WorkKind; resta: number; total: number } | null }
 
 export interface Ledger { [k: string]: number }
 
@@ -51,6 +63,7 @@ export interface ClubState {
   tecnico: Coach | null; caixaAno: Ledger; forma: string[]; pressaoTec: number; publico: number[];
   foco?: Foco; tatJr?: Tactics; /** Último ano em que eliminou um time da Liga 1 na Copa. */ zebra?: number;
   /** Teto anual de salários (elenco e comissão) definido pela diretoria. */ teto?: number;
+  treino?: Treino; /** Capitão escolhido. */ cap?: string;
 }
 
 export interface GoalEv { m: number; pid: string; t: 0 | 1; ast?: string; pen?: boolean; contra?: boolean }
@@ -58,7 +71,7 @@ export type Competicao = LeagueId | 'po' | 'copa' | 'jr';
 export interface Fixture {
   id: string; lg: Competicao; rod: number; h: string; a: string; hs: number; as: number; ok: boolean;
   gols: GoalEv[]; pub?: number; pens?: [number, number]; grp?: string;
-  /** Resumo estatístico (ver match/quickSim). */ est?: number[]; /** Escalações, só nos jogos do usuário. */ esc?: [Escalacao, Escalacao];
+  /** Resumo estatístico (ver match/quickSim). */ est?: number[]; /** Escalações, só nos jogos do usuário. */ esc?: [Escalacao, Escalacao]; /** Mapa de chutes e de calor, só nos jogos que o usuário viu. */ ana?: Analise;
 }
 export interface Escalacao { form: string; xi: string[]; banco: string[]; notas: Record<string, number> }
 export interface Negocio { ano: number; turno: number; pid: string; nome: string; de: string | null; para: string | null; valor: number; tipo: 'compra' | 'emprestimo' | 'livre' | 'saida' }
@@ -95,6 +108,7 @@ export interface Game {
   recordes: SeasonRecord[]; k3: string[]; resumo: SeasonSummary | null; negocios: Record<string, number>;
   copa?: Copa | null; copaHist?: { ano: number; camp: string; vice: string }[]; diretas?: string[]; jovem?: Jovem | null;
   /** Garotos de mod dos clubes que o usuário não dirige. */ sub18?: Record<string, Player[]>; feitos?: Negocio[];
+  vest?: Vestiario; /** Última janela de seleções já convocada e se alguma já houve. */ selT?: string; selVista?: boolean;
 }
 
 export interface SeasonSummary { ano: number; k1: string; k2: string; sobem: string[]; caem: string[]; pos: number | null; lg: LeagueId | null; premio: number; textos: string[]; copa?: string; jovem?: string }

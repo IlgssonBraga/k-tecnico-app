@@ -67,7 +67,7 @@ export const mataJovem = (f: Fixture) => (f.grp === 'KO' ? { saldo: 0 } : null);
 export function garantirSub18(g: Game, r: Rng, id: string) { const l = elegiveis18(g, id).filter((p) => p.lesao <= 0 && p.susp <= 0); if (l.length < 14 || !l.some((p) => p.pos === 'GOL')) completarBase(g, r, id, elegiveis18(g, id).length + 14 - Math.min(13, l.length)); }
 
 export function aplicarJovem(g: Game, r: Rng, f: Fixture, res: MatchResult) {
-  const j = g.jovem!, eu = g.carreira.clube; const meu = f.h === eu || f.a === eu; f.hs = res.hs; f.as = res.as; f.ok = true; if (res.pens) f.pens = res.pens; f.gols = res.gols; if (meu && res.est.length) f.est = res.est;
+  const j = g.jovem!, eu = g.carreira.clube; const meu = f.h === eu || f.a === eu; f.hs = res.hs; f.as = res.as; f.ok = true; if (res.pens) f.pens = res.pens; f.gols = res.gols; if (meu && res.est.length) f.est = res.est; if (meu && res.ana) f.ana = res.ana;
   for (const x of res.gols) { if (x.contra) continue; const c = x.t ? f.a : f.h; const n = c === eu ? g.jogadores[x.pid]?.nome : timeJovem(g, c).P[x.pid]?.nome; if (n) (j.gols[x.pid] ??= { n, c, g: 0 }).g++; }
   if (!meu) return; const J = g.jogadores; const verm = new Set(res.cartoes.filter((c) => c.v).map((c) => c.pid)); const s = (eu === f.h ? 1 : -1) * (res.hs - res.as);
   for (const p of elegiveis18(g, eu!)) if (p.susp > 0) p.susp--;
