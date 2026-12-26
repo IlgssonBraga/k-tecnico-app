@@ -11,7 +11,9 @@ test('carreira completa no celular', async ({ page: p }) => {
   await p.getByTestId('arq-el').setInputFiles({ name: 'elencos.csv', mimeType: 'text/csv', buffer: Buffer.from('time_id;nome;nacionalidade;nascimento;posicao;forca\ndaegu;Craque do Mod;Brasil;1999-05-02;ATA;88\ndaegu;Sem Posição;KOR;2001;XX;70\ndaegu;김민수;KOR;2003;MC;71') });
   await expect(p.getByText('Linha 3:')).toBeVisible(); await foto(p, '03-mod-previa'); await p.getByRole('button', { name: 'Aplicar só as linhas certas' }).tap();
   await p.getByTestId('arq-ti').setInputFiles({ name: 'times.csv', mimeType: 'text/csv', buffer: Buffer.from('time_id,nome,sigla\nulsan,Ulsan do Mod,UDM') }); await p.getByRole('button', { name: 'Aplicar', exact: true }).tap();
-  await p.getByTestId('arq-im').setInputFiles([{ name: 'ulsan.png', mimeType: 'image/png', buffer: PNG }, { name: 'nada.png', mimeType: 'image/png', buffer: PNG }]); await expect(p.getByText('1 imagem(ns) aplicada(s)')).toBeVisible();
+  await p.getByTestId('arq-im').setInputFiles([{ name: 'ulsan.png', mimeType: 'image/png', buffer: PNG }, { name: '1000012345.png', mimeType: '', buffer: PNG }, { name: 'seul (1).png', mimeType: 'application/octet-stream', buffer: PNG }, { name: 'ruim.png', mimeType: 'image/png', buffer: Buffer.from('nada') }]); await expect(p.getByText('2 imagem(ns) aplicada(s). Com erro: ruim.png')).toBeVisible();
+  // a galeria do celular troca o nome do arquivo: a pessoa escolhe o time
+  await p.getByLabel('1000012345.png').selectOption('daegu'); await foto(p, '03b-imagens'); await p.getByRole('button', { name: 'Aplicar 1' }).tap(); await expect(p.getByText('3 imagem(ns)', { exact: true })).toBeVisible();
   await p.getByRole('button', { name: 'Voltar' }).tap();
   await p.getByRole('button', { name: 'Galeria de rostos' }).tap(); await foto(p, '04-galeria'); await p.getByRole('button', { name: 'Voltar' }).tap();
   // nova carreira
