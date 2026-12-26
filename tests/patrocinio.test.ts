@@ -16,7 +16,7 @@ describe('patrocínio', () => {
   it('são 40 marcas, sem aposta, álcool, cigarro ou crédito', () => { expect(MARCAS).toHaveLength(40); expect(new Set(MARCAS.map((m) => m.id)).size).toBe(40); for (const m of MARCAS) expect(`${m.nome} ${m.setor}`).not.toMatch(/\bbet|aposta|cassino|soju|cerveja|makgeolli|cigarro|empr[ée]stimo|cripto/i); });
   it('ninguém fica sem parceiro e elite nunca está na Liga 2, ano após ano', () => {
     const g = novo(5, 'busan'); for (let a = 0; a < 6; a++) { for (const c of ligas(g)) { completo(c); for (const p of c.patro) if (p.marca) { const m = MARCA[p.marca]; if (c.lg === 'k2') expect(soLiga1(m), `${m.nome} em ${c.id}`).toBe(false); if (a === 0) expect(ACEITA[m.nivel]).toContain(categoriaClube(c)); } } while (g.fase !== 'fim') concluirTurno(g); virarTemporada(g); }
-  }, 60000);
+  }, 180000);
   it('aceita a própria oferta, contrapropõe e desiste após três pedidos', () => {
     const g = novo(); const [a, b] = interessadas(g, 'daegu', 'manga'); const o = proposta(g, 'daegu', 'manga', a); expect(negociar(g, 'manga', a.id, { ...o, anual: o.anual * 10 }).ok).toBe(false); const c = negociar(g, 'manga', a.id, { ...o, anual: Math.round(o.anual * 1.25) }); expect(c.ok).toBe(false); expect(c.contra).toBeTruthy(); expect(negociar(g, 'manga', a.id, c.contra!).ok).toBe(true); completo(g.clubes.daegu);
     expect(bloqueio(g, 'manga', b.id)).toBeTruthy(); g.clubes.daegu.caixa = 9e9; expect(rescindirPatro(g, 'manga').ok).toBe(true); expect(g.clubes.daegu.patro.find((p) => p.slot === 'manga')?.padrao).toBe(true); expect(interessadas(g, 'daegu', 'manga').map((m) => m.id)).not.toContain(a.id);

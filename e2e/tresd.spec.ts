@@ -1,0 +1,13 @@
+import { expect, test } from '@playwright/test';
+test('partida em 3D: troca com o 2D, câmeras, velocidades e fluidez', async ({ page: p }) => {
+  const erros: string[] = []; p.on('console', (m) => { if (m.type() === 'error') erros.push(m.text()); }); p.on('pageerror', (e) => erros.push(String(e)));
+  await p.goto('/'); await p.getByRole('button', { name: 'Nova carreira' }).tap(); await p.getByLabel('Nome').fill('Rafa'); await p.getByRole('button', { name: /Assumir o/ }).tap(); await p.getByRole('button', { name: 'Ir direto para a estreia' }).tap({ timeout: 30000 }); await p.getByRole('button', { name: 'Jogar partida' }).tap({ timeout: 30000 });
+  await expect(p.getByLabel('Campo da partida', { exact: true })).toBeVisible(); await expect(p.getByRole('button', { name: /Câmera/ })).toHaveCount(0);
+  await p.getByRole('button', { name: 'Mudar para 3D' }).tap(); await expect(p.getByLabel('Campo da partida em 3D')).toBeVisible(); await expect(p.getByText('Carregando 3D…')).toHaveCount(0, { timeout: 20000 });
+  for (const c of ['TV', 'Perto', 'Alta']) { await p.getByRole('button', { name: /Câmera/ }).tap(); await expect(p.getByRole('button', { name: new RegExp(`Câmera: ${c}`) })).toBeVisible(); await p.waitForTimeout(500); await p.screenshot({ path: `e2e/shots/${test.info().project.name}-3d-${c}.png` }); }
+  for (const v of ['1x', '2x', '4x']) await p.getByRole('button', { name: `Velocidade ${v}` }).tap(); await expect(p.getByRole('button', { name: 'Velocidade 1x' })).toBeVisible();
+  const cdp = await p.context().newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); const fps = await p.evaluate(() => new Promise<number>((ok) => { let n = 0; const t0 = performance.now(); const q = () => { n++; if (performance.now() - t0 > 4000) ok(n / 4); else requestAnimationFrame(q); }; requestAnimationFrame(q); })); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }); console.log(`FPS em 3D com CPU 4x mais lenta (${test.info().project.name}): ${fps}`);
+  await p.getByRole('button', { name: 'Mudar para 2D' }).tap(); await expect(p.getByLabel('Campo da partida', { exact: true })).toBeVisible(); await p.getByRole('button', { name: 'Mudar para 3D' }).tap(); await expect(p.getByText('Carregando 3D…')).toHaveCount(0, { timeout: 20000 });
+  await p.getByRole('button', { name: 'Ir ao resultado' }).tap(); await p.getByRole('button', { name: 'Ver resultado' }).tap(); await expect(p.getByRole('heading', { name: 'Fim de jogo' })).toBeVisible({ timeout: 20000 });
+  await p.evaluate(() => { const v = localStorage.getItem('k-tecnico-visao'); if (!v?.includes('true')) throw new Error('preferência não foi salva'); }); expect(erros).toEqual([]);
+});

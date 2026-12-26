@@ -56,6 +56,14 @@ Desempate: gols marcados, saldo, vitórias e confronto direto.
 - **Transferências:** cada clube procura o que falta no elenco, dentro do caixa e do teto. O jogador pesa minutos, tamanho do clube, moral e rivalidade (`transferencias.ts`)
 - **Idade:** muda no dia do aniversário. Sub-22 e Sub-18 seguem o ano de nascimento, como na regra real
 
+## Partida em 2D ou 3D
+
+O botão **3D/2D** na partida troca a visão a qualquer momento, sem mudar o jogo. A escolha fica guardada no aparelho e também está em Clube → Som, save e ajustes. No 3D há três câmeras: Alta, TV e Perto.
+
+- **Leveza:** o three.js só é aberto por quem usa o 3D. Cerca de 40 chamadas de desenho e 29 mil triângulos por quadro; a resolução cai sozinha se o aparelho não acompanhar. Se o 3D falhar, a partida volta ao 2D
+- **Animações:** calculadas em `src/match/pose.ts` a partir do que o motor decide (corrida, chute, cabeceio, bote, carrinho, queda, mergulho, lateral, cartão, comemoração). A cena está em `src/match/cena3d.ts`
+- **Uniformes:** casa e fora em `src/data/kits.ts`, inspirados nos clubes reais, sem marcas nem escudos. A K League pede visitante quase branco. As cores do Paju não foram confirmadas; as de outros clubes podem ser de temporadas anteriores. Cores trocadas por `times.csv` valem também no 3D
+
 ## Som
 
 Tudo é sintetizado no aparelho por `src/audio/sons.ts`, sem arquivos de áudio. Há volumes separados para lances, torcida e menus em Clube → Som, save e ajustes, no menu inicial e dentro da partida.

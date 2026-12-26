@@ -66,3 +66,9 @@ label.campo-f { display: grid; gap: 5px; font-weight: 700; font-size: .9rem; } i
 .placar .ladoj { display: flex; align-items: center; gap: 8px; min-height: 44px; min-width: 0; color: inherit; font-weight: inherit; } .placar .ladoj:last-child { flex-direction: row-reverse; }
 input[type=date] { width: 100%; min-height: 46px; padding: 9px 12px; border: 2px solid #9aa5b5; border-radius: 9px; background: #fff; font-size: 16px; }
 .folha-corpo { grid-auto-rows: max-content; }
+/* partida em 3D */
+.palco { position: absolute; inset: 0; overflow: hidden; } .mudo.visao { top: 60px; color: #fff; font-weight: 850; font-size: .95rem; } .mudo.camera { top: 112px; height: 50px; align-content: center; gap: 1px; } .mudo.camera small { color: #fff; font-size: .68rem; font-weight: 700; line-height: 1; } .mudo.camera svg { width: 21px; height: 21px; }
+.nome3d { position: absolute; left: 0; top: 0; padding: 1px 7px; border-radius: 5px; background: #10131ec7; color: #fff; font-size: .76rem; font-weight: 750; white-space: nowrap; pointer-events: none; will-change: transform; } .nome3d[hidden] { display: none; }
+.carga3d { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 750; }
+/* no 3D o cartaz do gol fica embaixo, para não cobrir a comemoração */
+.golaco.em3d { place-content: end center; padding-bottom: 14px; } .golaco.em3d h2 { font-size: 3rem; } .golaco.em3d .rosto { display: none; }

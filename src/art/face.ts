@@ -195,3 +195,10 @@ export function faceSvg(o: FaceOpts): string {
   const lado = `<path d="M${100 + W - 1},88 C${100 + cb - 1},112 ${100 + mj + 2},${queixo - 22} ${100 + ql - 2},${queixo - 7} Q${100 + mj - 6},${queixo - 26} ${100 + W - 9},88 Z" fill="${sombra}" opacity=".55"/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 224" role="img">${o.fundo ? `<rect width="200" height="224" fill="${o.fundo}"/>` : ''}${hair.tras ?? ''}${corpo}${orelhas}${brinco}${P(cab, pele, 4)}${lado}${brilho}${rubor}${sardas}${rugas}${barba}${pinta}${cicatriz}${boca}${nariz}${olho(-1)}${olho(1)}${sob}${risco}${hair.frente}${faixa}${oculos}</svg>`;
 }
+/** Traços principais do mesmo rosto, para o boneco 3D. Repete a ordem dos sorteios de `faceSvg`. */
+export function tracos(seed: number, nat: string, idade: number): { pele: string; cabelo: string; estilo: 'careca' | 'baixo' | 'liso' | 'cheio' } {
+  const r = new Rng(seed); const N = NACOES[nat] ?? NACOES.KOR; const w = <T,>(l: readonly T[], p: number[]) => r.weighted(l.map((x, i) => [x, p[i]] as const));
+  const pele = w(PELES, N.pele); const tipo = w<TipoCabelo>(['liso', 'ondulado', 'cacheado', 'crespo'], N.cabelo); let cor: string = w(COR_CABELO, N.cor); const a = r.next(), b = r.next(); if (a < 0.08 && idade < 32) cor = TINTAS[Math.floor(b * TINTAS.length)]; cor = mix(cor, '#cfd0d6', clamp((idade - r.range(38, 62)) / 12, 0, 1) * 0.9);
+  for (let i = 0; i < 5; i++) r.next(); const calvo = r.next(), est = r.next(); const p = idade > 48 ? 0.3 : idade > 34 ? 0.14 : 0.04;
+  return { pele, cabelo: cor, estilo: calvo < p * 0.55 ? 'careca' : tipo === 'liso' ? (est < 0.35 ? 'baixo' : 'liso') : tipo === 'ondulado' ? 'liso' : est < 0.45 ? 'baixo' : 'cheio' };
+}
