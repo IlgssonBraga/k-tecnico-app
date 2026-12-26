@@ -101,7 +101,7 @@ export interface Career {
 }
 
 export interface Game {
-  versao: number; seed: number; rng: number; ano: number; turno: number; fase: 'pre' | 'liga' | 'playoff' | 'fim';
+  versao: number; /** Segundos de jogo com o aplicativo aberto. */ jogado?: number; seed: number; rng: number; ano: number; turno: number; fase: 'pre' | 'liga' | 'playoff' | 'fim';
   clubes: Record<string, ClubState>; jogadores: Record<string, Player>; ligas: Record<LeagueId, string[]>;
   jogos: Fixture[]; turnos: Turno[]; ties: Tie[]; news: News[]; prox: number;
   carreira: Career; ofertas: BuyOffer[]; convites: JobOffer[]; /** Tentativas gastas por espaço e marca neste ano. */ patroNeg?: Record<string, number>; staffMerc: Staff[];

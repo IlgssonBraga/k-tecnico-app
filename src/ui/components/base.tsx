@@ -43,4 +43,5 @@ export function Folha({ children, titulo, fechar }: { children: ReactNode; titul
 }
 export function Nivel({ rot, v, on, nomes }: { rot: string; v: number; on: (v: number) => void; nomes: string[] }) { return <div className="nivel"><span>{rot}<b>{nomes[v - 1]}</b></span><div role="group" aria-label={rot}>{[1, 2, 3, 4, 5].map((i) => <button key={i} aria-label={`${rot}: ${nomes[i - 1]}`} aria-pressed={i === v} className={i <= v ? 'on' : ''} onClick={() => on(i)} />)}</div></div>; }
 export const Forma = ({ l }: { l: string[] }) => <span className="forma">{l.slice(-5).map((x, i) => <i key={i} className={'f' + x}>{x}</i>)}</span>;
+export const nomeSave = (g: { ano: number; turno: number }) => `k-tecnico-${g.ano}-semana-${g.turno + 1}.json`;
 export function baixar(nome: string, txt: string, tipo = 'text/csv') { const u = URL.createObjectURL(new Blob([txt], { type: tipo + ';charset=utf-8' })); const a = document.createElement('a'); a.href = u; a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(u), 2000); }

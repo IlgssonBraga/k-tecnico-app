@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useG, useGame, type Aba } from '../store/game';
+import { contarTempo, useG, useGame, type Aba } from '../store/game';
 import { useMods } from '../store/mods';
 import { temaClube } from './components/base';
 import { Titulo, Nova } from './screens/Titulo';
@@ -16,6 +16,8 @@ import { Clube, Paginas } from './screens/Clube';
 import { TelaPartida } from './screens/Partida';
 import { FimTemporada } from './screens/Fim';
 import { Mods } from './screens/Mods';
+import { useLargo } from './largo';
+import { BarraPC, Lateral } from './components/lateral';
 import { Galeria } from './screens/Galeria';
 
 const IC: Record<Aba, string> = {
@@ -24,14 +26,15 @@ const IC: Record<Aba, string> = {
 const NOMES: [Aba, string][] = [['inicio', 'Início'], ['elenco', 'Elenco'], ['tatica', 'Tática'], ['liga', 'Liga'], ['clube', 'Clube']];
 
 function Jogo() {
-  const g = useG(); const { rota, irAba, jogo } = useGame(); if (jogo) return <div style={temaClube(g.carreira.clube)}><TelaPartida /></div>; if (g.fase === 'fim' && !rota.pag) return <div className="app" style={temaClube(g.carreira.clube)}><FimTemporada /></div>;
+  const g = useG(); const { rota, irAba, jogo } = useGame(); const largo = useLargo(); if (jogo) return <div style={temaClube(g.carreira.clube)}><TelaPartida /></div>; if (g.fase === 'fim' && !rota.pag) return <div className="app" style={temaClube(g.carreira.clube)}><FimTemporada /></div>;
   const P = rota.pag ? Paginas[rota.pag] : null;
-  return <div className="app" style={temaClube(g.carreira.clube)}><main key={rota.aba + (rota.pag ?? '') + (rota.arg ?? '')}>{rota.pag === 'jogador' ? <Jogador id={rota.arg!} /> : rota.pag === 'verclube' ? <VerClube id={rota.arg!} /> : rota.pag === 'verjogo' ? <VerJogo id={rota.arg!} /> : rota.pag === 'pessoa' ? <Pessoa id={rota.arg!} /> : rota.pag === 'staffmerc' ? <MercadoStaff role={rota.arg as StaffRole} /> : rota.pag === 'marca' ? <VerMarca id={rota.arg!} /> : P ? <P /> : { inicio: <Inicio />, elenco: <Elenco />, tatica: <Tatica />, liga: <Liga />, clube: <Clube /> }[rota.aba]}</main>
-    {g.fase !== 'fim' && <nav className="nav">{NOMES.map(([k, n]) => <button key={k} aria-current={rota.aba === k ? 'page' : undefined} onClick={() => irAba(k)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={IC[k]} /></svg>{n}</button>)}</nav>}</div>;
+  const pc = largo && g.fase !== 'fim';
+  return <div className={`app${pc ? ' pc' : ''}`} style={temaClube(g.carreira.clube)}>{pc && <><Lateral /><BarraPC /></>}<main data-pag={rota.pag ?? rota.aba} key={rota.aba + (rota.pag ?? '') + (rota.arg ?? '')}>{rota.pag === 'jogador' ? <Jogador id={rota.arg!} /> : rota.pag === 'verclube' ? <VerClube id={rota.arg!} /> : rota.pag === 'verjogo' ? <VerJogo id={rota.arg!} /> : rota.pag === 'pessoa' ? <Pessoa id={rota.arg!} /> : rota.pag === 'staffmerc' ? <MercadoStaff role={rota.arg as StaffRole} /> : rota.pag === 'marca' ? <VerMarca id={rota.arg!} /> : P ? <P /> : { inicio: <Inicio />, elenco: <Elenco />, tatica: <Tatica />, liga: <Liga />, clube: <Clube /> }[rota.aba]}</main>
+    {g.fase !== 'fim' && !pc && <nav className="nav">{NOMES.map(([k, n]) => <button key={k} aria-current={rota.aba === k ? 'page' : undefined} onClick={() => irAba(k)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={IC[k]} /></svg>{n}</button>)}</nav>}</div>;
 }
 export function App() {
   const { tela, aviso } = useGame(); const pronto = useMods((s) => s.pronto);
-  useEffect(() => { void useMods.getState().carregar(); void useGame.getState().lerMetas(); const f = () => useGame.getState().voltar(); addEventListener('popstate', f); return () => removeEventListener('popstate', f); }, []);
+  useEffect(() => { void useMods.getState().carregar(); void useGame.getState().lerMetas(); const f = () => useGame.getState().voltar(); addEventListener('popstate', f); const para = contarTempo(); return () => { para(); removeEventListener('popstate', f); }; }, []);
   if (!pronto) return null;
   return <>{tela === 'titulo' ? <Titulo /> : tela === 'nova' ? <Nova /> : tela === 'mods' ? <div className="app solo" style={temaClube(null)}><Mods sair={() => useGame.getState().setTela('titulo')} /></div> : tela === 'galeria' ? <div className="app solo" style={temaClube(null)}><Galeria sair={() => useGame.getState().setTela('titulo')} /></div> : <Jogo />}<div className="avisos" aria-live="polite">{aviso && <div key={aviso.id} className={`aviso${aviso.ruim ? ' ruim' : ''}`}>{aviso.txt}</div>}</div></>;
 }

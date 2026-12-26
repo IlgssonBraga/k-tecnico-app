@@ -74,6 +74,18 @@ O botão **3D/2D** na partida troca a visão a qualquer momento, sem mudar o jog
 - **Animações:** calculadas em `src/match/pose.ts` a partir do que o motor decide (corrida, chute, cabeceio, bote, carrinho, queda, mergulho, lateral, cartão, comemoração). A cena está em `src/match/cena3d.ts`
 - **Uniformes:** casa e fora em `src/data/kits.ts`, inspirados nos clubes reais, sem marcas nem escudos. A K League pede visitante quase branco. As cores do Paju não foram confirmadas; as de outros clubes podem ser de temporadas anteriores. Cores trocadas por `times.csv` valem também no 3D
 
+## Celular, tablet e PC
+
+- Com pelo menos 740 px de largura e 540 px de altura, o jogo usa a tela inteira: menu lateral, barra do clube no topo e blocos em colunas (`largo.css`). Abaixo disso, inclusive com o celular deitado, vale o visual de celular (`estilo.css`)
+- Na partida, a partir de 1100 px aparecem o time, a tática, os números e os lances ao lado do campo. O campo 2D fica deitado
+- Teclado na partida: Espaço pausa; 1, 2 e 4 mudam a velocidade; Esc fecha janelas
+
+## Saves
+
+- São 3 espaços no aparelho. O jogo salva a cada mudança, ao sair do aplicativo e no botão de salvar do Início ou de Clube → Som, save e ajustes. Uma partida em andamento só é salva quando a rodada fecha
+- O menu inicial mostra o tempo jogado e o último acesso de cada carreira. Em **Opções** dá para salvar em arquivo, copiar para outro espaço ou apagar
+- O tempo só conta com o jogo aberto na tela. Fora da partida, para depois de 5 minutos sem toque
+
 ## Som
 
 Tudo é sintetizado no aparelho por `src/audio/sons.ts`, sem arquivos de áudio. Há volumes separados para lances, torcida e menus em Clube → Som, save e ajustes, no menu inicial e dentro da partida.

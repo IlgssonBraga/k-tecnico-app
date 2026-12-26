@@ -1,0 +1,15 @@
+import { expect, test } from '@playwright/test';
+test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false });
+test('no PC a tela é preenchida, com menu lateral, painéis na partida e teclado', async ({ page: p }) => {
+  test.skip(test.info().project.name !== '390x844', 'tamanho próprio: basta uma vez'); const erros: string[] = []; p.on('pageerror', (e) => erros.push(String(e))); p.on('console', (m) => { if (m.type() === 'error') erros.push(m.text()); });
+  await p.goto('/'); await p.getByRole('button', { name: 'Nova carreira' }).click(); await p.getByLabel('Nome').fill('Rafa'); await p.getByRole('button', { name: /Assumir o/ }).click(); await p.getByRole('button', { name: 'Ir direto para a estreia' }).click({ timeout: 30000 });
+  const menu = p.getByRole('navigation', { name: 'Menu do jogo' }); await expect(menu).toBeVisible(); await expect(p.locator('.nav')).toHaveCount(0); expect((await p.locator('.app').boundingBox())!.width).toBeGreaterThan(1400);
+  for (const n of ['Elenco', 'Tática', 'Treino', 'Vestiário', 'Base', 'Liga e Copa', 'Seleções', 'Visão geral', 'Mercado', 'Finanças', 'Patrocínios', 'Estádio', 'Comissão', 'Carreira', 'Ajustes']) { const b = menu.getByRole('button', { name: n, exact: true }); await b.click(); await expect(b).toHaveAttribute('aria-current', 'page'); expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), n).toBeLessThanOrEqual(0); }
+  await p.getByRole('button', { name: 'Salvar jogo' }).first().click(); await expect(p.getByText('Jogo salvo.')).toBeVisible();
+  // arrastar um jogador no campo tático
+  await menu.getByRole('button', { name: 'Tática', exact: true }).click(); const peca = p.locator('.campo .peca').nth(8); const a = (await peca.boundingBox())!; await p.mouse.move(a.x + a.width / 2, a.y + 34); await p.mouse.down(); await p.mouse.move(a.x + a.width / 2 + 50, a.y + 94, { steps: 6 }); await p.mouse.up(); await expect(p.getByRole('button', { name: 'Voltar posições' })).toBeVisible(); const d = (await peca.boundingBox())!; expect(Math.abs(d.x - a.x - 50)).toBeLessThan(8);
+  await p.getByRole('button', { name: /Próximo jogo/ }).click(); await p.getByRole('button', { name: 'Jogar partida' }).click(); const c = (await p.locator('canvas').boundingBox())!; expect(c.width).toBeGreaterThan(c.height); await expect(p.getByRole('heading', { name: 'Lances' })).toBeVisible(); await p.waitForTimeout(800);
+  await p.keyboard.press('Space'); await expect(p.getByRole('button', { name: 'Continuar', exact: true })).toBeVisible(); await p.keyboard.press('Space'); await expect(p.getByRole('button', { name: 'Pausar' })).toBeVisible(); await p.keyboard.press('4'); await expect(p.getByRole('button', { name: 'Velocidade 4x' })).toBeVisible();
+  // encolher a janela volta ao visual de celular sem perder a partida
+  await p.setViewportSize({ width: 390, height: 844 }); await expect(p.getByRole('heading', { name: 'Lances' })).toHaveCount(0); await expect(p.locator('canvas')).toBeVisible(); await p.setViewportSize({ width: 844, height: 390 }); await expect(p.getByRole('heading', { name: 'Lances' })).toHaveCount(0); expect(erros).toEqual([]);
+});

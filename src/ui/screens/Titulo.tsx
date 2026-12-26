@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { saveValido, useGame } from '../../store/game';
 import { useMods } from '../../store/mods';
-import { Btn, Escudo, Folha, LogoLiga, Rosto, Topo, temaClube } from '../components/index';
+import { baixar, nomeSave, Btn, Escudo, Folha, LogoLiga, Rosto, Topo, temaClube } from '../components/index';
 import { K1, K2 } from '../../data/clubs';
 import { AjusteSom } from '../components/som';
 import { NACOES } from '../../data/nations';
@@ -10,18 +10,19 @@ import { curtoClube, estadioClube, nomeClube } from '../../core/names';
 import { novoJogo } from '../../core/season';
 import { focosDe, textoFoco } from '../../core/foco';
 import { lerElencos, lerSub18 } from '../../mods/csv';
-import { num } from '../../core/fmt';
+import { duracao, num, quandoFoi } from '../../core/fmt';
 import { idade as idadeEm, lerNascimento } from '../../core/idade';
 
 const CAPA = [[2654435761, 'KOR', 24], [714025, 'BRA', 27], [90210, 'KOR', 21], [1366, 'NGA', 25], [150889, 'JPN', 29]] as const;
 export function Titulo() {
-  const { metas, setTela, carregar, apagar, avisar, lerMetas } = useGame(); const [ap, setAp] = useState<number | null>(null); const [som, setSom] = useState(false); const arq = useRef<HTMLInputElement>(null);
+  const { metas, setTela, carregar, apagar, copiar, lerSave, avisar, lerMetas } = useGame(); const [op, setOp] = useState<number | null>(null); const mo = metas.find((m) => m.slot === op); const [ap, setAp] = useState<number | null>(null); const [som, setSom] = useState(false); const arq = useRef<HTMLInputElement>(null);
   const importar = async (f?: File) => { if (!f) return; try { const g = JSON.parse(await f.text()); if (!saveValido(g)) throw 0; const livre = [1, 2, 3].find((s) => !metas.some((m) => m.slot === s)); if (!livre) return avisar('Os 3 espaços estão ocupados. Apague um antes.', true); useGame.getState().comecar(g, livre); } catch { avisar('Este arquivo não é um save válido.', true); } };
   return <div className="capa" style={temaClube(null)}><div className="capa-tit"><LogoLiga lg="k1" t={92} /><div><h1>K-Técnico<br />27</h1></div></div>
     <div className="capa-arte" aria-hidden="true">{CAPA.map(([s, n, i], k) => <div key={k} className="figurinha" style={{ left: `${[2, 35, 67, 18, 52][k]}%`, top: `${[5, -1, 7, 47, 45][k]}%`, transform: `rotate(${[-7, 3, 8, 4, -5][k]}deg)`, ...temaClube(['seul', 'jeonju', 'suwonasas', 'anyang', 'jeju'][k]) }}><span className="fig-arte"><Rosto seed={s} nat={n} idade={i} clube={['seul', 'jeonju', 'suwonasas', 'anyang', 'jeju'][k]} /></span></div>)}</div>
-    <div className="capa-menu">{metas.map((m) => <div className="linha" key={m.slot}><button className="escolha cresce" onClick={() => void carregar(m.slot)}>{m.clube ? <Escudo id={m.clube} t={32} /> : null}<span className="cresce"><b className="corta">Continuar: {m.nome}</b><small className="corta">{m.clube ? curtoClube(m.clube) : 'Sem time'} · {m.ano} · semana {m.turno + 1}</small></span></button><Btn tipo="fant" onClick={() => setAp(m.slot)}>Apagar</Btn></div>)}
+    <div className="capa-menu">{metas.map((m) => <div className="linha" key={m.slot}><button className="escolha cresce" onClick={() => void carregar(m.slot)}>{m.clube ? <Escudo id={m.clube} t={32} /> : null}<span className="cresce"><b className="corta">Continuar: {m.nome}</b><small className="corta">{m.clube ? curtoClube(m.clube) : 'Sem time'} · {m.ano} · semana {m.turno + 1}</small><small className="save-info"><span>Jogado: {m.tempo === undefined ? 'sem registro' : duracao(m.tempo)}</span><span>Último acesso: {quandoFoi(m.quando)}</span></small></span></button><Btn tipo="fant" onClick={() => setOp(m.slot)}>Opções</Btn></div>)}
       <Btn cheio disabled={metas.length >= 3} onClick={() => setTela('nova')}>Nova carreira</Btn><div className="grade2"><Btn tipo="sec" onClick={() => setTela('mods')}>Mods</Btn><Btn tipo="sec" onClick={() => setTela('galeria')}>Galeria de rostos</Btn></div><div className="grade2"><Btn tipo="fant" onClick={() => arq.current?.click()}>Importar save</Btn><Btn tipo="fant" onClick={() => setSom(true)}>Som</Btn></div><input ref={arq} type="file" accept=".json,application/json" hidden onChange={(e) => { void importar(e.target.files?.[0]); e.target.value = ''; }} /></div>
     {som && <Folha titulo="Som" fechar={() => setSom(false)}><AjusteSom /></Folha>}
+    {mo && <Folha titulo={`Save de ${mo.nome}`} fechar={() => setOp(null)}><div className="linha entre"><span>Tempo de jogo</span><b>{mo.tempo === undefined ? 'sem registro' : duracao(mo.tempo)}</b></div><div className="linha entre"><span>Último acesso</span><b>{quandoFoi(mo.quando)}</b></div><Btn cheio onClick={() => { setOp(null); void lerSave(mo.slot).then((g) => { if (!g) return avisar('Este save não pôde ser aberto.', true); baixar(nomeSave(g), JSON.stringify(g), 'application/json'); avisar('Save exportado.'); }); }}>Salvar em arquivo</Btn><Btn cheio tipo="sec" disabled={metas.length >= 3} onClick={() => { setOp(null); void copiar(mo.slot); }}>Copiar para outro espaço</Btn>{metas.length >= 3 && <small>Os 3 espaços estão ocupados.</small>}<Btn cheio tipo="mau" onClick={() => { setOp(null); setAp(mo.slot); }}>Apagar</Btn></Folha>}
     {ap && <Folha titulo="Apagar esta carreira?" fechar={() => setAp(null)}><p>O progresso deste espaço será perdido.</p><div className="grade2"><Btn tipo="sec" onClick={() => setAp(null)}>Manter</Btn><Btn tipo="mau" onClick={() => { void apagar(ap).then(lerMetas); setAp(null); }}>Apagar</Btn></div></Folha>}</div>;
 }
 export function Nova() {
